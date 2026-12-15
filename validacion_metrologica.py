@@ -15,6 +15,7 @@
 ================================================================================
 """
 
+import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -27,7 +28,11 @@ from datetime import datetime, timedelta
 import warnings
 warnings.filterwarnings('ignore')
 
-# ── Paleta ────────────────────────────────────────────────────────────────────
+# Las figuras se guardan junto al script (funciona en cualquier equipo)
+_OUT = os.path.dirname(os.path.abspath(__file__))
+
+
+# -- Paleta --
 C_NAVY   = '#1B3A5C'
 C_BLUE   = '#2E7DBF'
 C_GREEN  = '#2E8B57'
@@ -173,11 +178,11 @@ gs  = gridspec.GridSpec(3, 2, figure=fig, hspace=0.50, wspace=0.38)
 c_bar = [C_RED if e == 'INVÁLIDA' else C_GREEN for e in df['Estado']]
 ids   = df['ID'].values
 
-# ── Panel 1: Deriva por medición ─────────────────────────────────────────────
+# -- Panel 1: Deriva por medición --
 ax1 = fig.add_subplot(gs[0, 0])
 bars = ax1.bar(ids, df['Deriva_dB'], color=c_bar, alpha=0.85, zorder=3)
 ax1.axhline(+UMBRAL_DERIVA,  color=C_AMBER, lw=1.8, ls='--',
-            label=f'Límite ±{UMBRAL_DERIVA} dB (IEC 61672)')
+            label=f'Límite ±{UMBRAL_DERIVA} dB (criterio del proyecto)')
 ax1.axhline(-UMBRAL_DERIVA,  color=C_AMBER, lw=1.8, ls='--')
 ax1.axhline(0, color='black', lw=0.7)
 # Etiquetas en barras inválidas
@@ -195,7 +200,7 @@ ax1.set_title('1 — Deriva de Calibración Pre/Post Medición', fontsize=10,
               fontweight='bold', color=C_NAVY)
 ax1.legend(fontsize=8.5, framealpha=.92)
 
-# ── Panel 2: Calibraciones pre vs post ───────────────────────────────────────
+# -- Panel 2: Calibraciones pre vs post --
 ax2 = fig.add_subplot(gs[0, 1])
 x2  = np.arange(N_MEDICIONES)
 w   = 0.38
@@ -215,7 +220,7 @@ ax2.set_title('2 — Niveles de Calibración Pre y Post Medición', fontsize=10,
               fontweight='bold', color=C_NAVY)
 ax2.legend(fontsize=8, framealpha=.92, ncol=2)
 
-# ── Panel 3: Timeline Leq con estado de validez ───────────────────────────────
+# -- Panel 3: Timeline Leq con estado de validez --
 ax3 = fig.add_subplot(gs[1, 0])
 for _, row in df.iterrows():
     c  = C_GREEN if row['Estado'] == 'VÁLIDA' else C_RED
@@ -234,7 +239,7 @@ leyenda = [Line2D([0],[0], marker='o', color='w', markerfacecolor=C_GREEN, ms=9,
            Line2D([0],[0], marker='D', color='w', markerfacecolor=C_RED,   ms=9, label='Inválida')]
 ax3.legend(handles=leyenda, fontsize=9, framealpha=.92)
 
-# ── Panel 4: Distribución de deriva (histograma + curva normal) ───────────────
+# -- Panel 4: Distribución de deriva (histograma + curva normal) --
 ax4 = fig.add_subplot(gs[1, 1])
 derivas = df['Deriva_dB'].values
 mu, sigma = derivas.mean(), derivas.std()
@@ -258,7 +263,7 @@ ax4.text(0.97, 0.95, f'μ = {mu:+.3f} dB\nσ = {sigma:.3f} dB',
          transform=ax4.transAxes, ha='right', va='top', fontsize=9,
          color=C_NAVY, bbox=dict(boxstyle='round,pad=0.3', fc=C_LIGHT, ec=C_GRID))
 
-# ── Panel 5: Tasa de validez y resumen por criterio ──────────────────────────
+# -- Panel 5: Tasa de validez y resumen por criterio --
 ax5 = fig.add_subplot(gs[2, 0])
 ax5.axis('off')
 
@@ -292,7 +297,7 @@ for (r, c), cell in tbl.get_celld().items():
 ax5.set_title('5 — Tabla Resumen de Validación (ISO 17025)', fontsize=10,
               fontweight='bold', color=C_NAVY, pad=8)
 
-# ── Panel 6: Detalle de mediciones inválidas (Leq / L10 / L90 / Lmax) ────────
+# -- Panel 6: Detalle de mediciones inválidas (Leq / L10 / L90 / Lmax) --
 ax6 = fig.add_subplot(gs[2, 1])
 df_inv = df[df['Estado'] == 'INVÁLIDA'].copy()
 df_val = df[df['Estado'] == 'VÁLIDA'].copy()
@@ -330,7 +335,7 @@ fig.suptitle('Validación Metrológica Automática — Campaña de Monitoreo Ac�
              fontsize=12, fontweight='bold', color=C_NAVY, y=1.01)
 fig.text(0.01, -0.01, NOTE_TEXT, fontsize=7.5, color='gray', style='italic')
 
-plt.savefig('/home/claude/validacion_metrologica_fig1.png', dpi=160, bbox_inches='tight')
+plt.savefig(os.path.join(_OUT, 'validacion_metrologica_fig1.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 1 — Dashboard metrológico: OK")
 
@@ -351,7 +356,7 @@ d2     = 1.128   # constante para n=2
 sigma_est = mov_rango.mean() / d2
 LCS    = mu + 3 * sigma_est   # Límite Control Superior
 LCI    = mu - 3 * sigma_est   # Límite Control Inferior
-LAV    = UMBRAL_DERIVA         # Límite de Acción Superior (normativo)
+LAV    = UMBRAL_DERIVA         # Límite de Acción Superior (criterio de aceptación)
 LAI    = -UMBRAL_DERIVA
 
 # Gráfico I (valores individuales)
@@ -362,10 +367,10 @@ ax_i.scatter(x_ser, derivas_ser, c=c_pts, s=55, zorder=4, edgecolors='white', lw
 ax_i.axhline(mu,   color=C_GREEN, lw=1.4, ls='-',  label=f'Media {mu:+.3f} dB')
 ax_i.axhline(LCS,  color=C_BLUE,  lw=1.2, ls='--', label=f'LCS {LCS:+.3f} dB (3σ)')
 ax_i.axhline(LCI,  color=C_BLUE,  lw=1.2, ls='--', label=f'LCI {LCI:+.3f} dB (3σ)')
-ax_i.axhline(LAV,  color=C_RED,   lw=1.5, ls=':',  label=f'Límite normativo ±{UMBRAL_DERIVA} dB')
+ax_i.axhline(LAV,  color=C_RED,   lw=1.5, ls=':',  label=f'Límite de aceptación ±{UMBRAL_DERIVA} dB')
 ax_i.axhline(LAI,  color=C_RED,   lw=1.5, ls=':')
 ax_i.fill_between(x_ser, LCI, LCS, alpha=.06, color=C_BLUE)
-# Marcar puntos fuera de límite normativo
+# Marcar puntos fuera del límite de aceptación
 for xi, di in zip(x_ser, derivas_ser):
     if abs(di) > UMBRAL_DERIVA:
         ax_i.annotate(f'{di:+.2f}', xy=(xi, di),
@@ -398,7 +403,7 @@ fig2.suptitle('Carta de Control Estadístico de Proceso (I-MR) — Deriva de Cal
               'Herramienta de trazabilidad metrológica · ISO 17025:2017',
               fontsize=12, fontweight='bold', color=C_NAVY, y=1.01)
 fig2.text(0.01, -0.03, NOTE_TEXT, fontsize=7.5, color='gray', style='italic')
-plt.savefig('/home/claude/validacion_metrologica_fig2.png', dpi=160, bbox_inches='tight')
+plt.savefig(os.path.join(_OUT, 'validacion_metrologica_fig2.png'), dpi=160, bbox_inches='tight')
 plt.close()
 print("Fig 2 — Carta de control I-MR: OK")
 
